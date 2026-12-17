@@ -1,468 +1,123 @@
-<!DOCTYPE html>
-<html lang="th">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบเช็คชื่อและตรวจการแต่งกายกิจกรรมลูกเสือ</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts Prompt -->
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        scout: {
-                            50: '#fdf8f6',
-                            100: '#f2e8e1',
-                            200: '#e4d0c1',
-                            300: '#d2b197',
-                            400: '#bf8e6d',
-                            500: '#aa6f47', // Scout Brown
-                            600: '#8e5436',
-                            700: '#713e2a',
-                            800: '#5c3224',
-                            900: '#4b2a20',
-                        },
-                        scoutGold: {
-                            500: '#d97706',
-                            600: '#b45309',
-                        },
-                        scoutGreen: {
-                            600: '#15803d',
-                            700: '#166534',
-                        }
-                    },
-                    fontFamily: {
-                        sans: ['Prompt', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        body {
-            font-family: 'Prompt', sans-serif;
-            background-color: #f8f6f0;
-        }
-        /* Custom scrollbar for tables */
-        .custom-scrollbar::-webkit-scrollbar {
-            height: 6px;
-            width: 6px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 4px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-    </style>
-</head>
-<body class="text-slate-800 min-h-screen flex flex-col justify-between">
-
-    <!-- Header Banner -->
-    <header class="bg-gradient-to-r from-scout-800 via-scout-700 to-scout-900 text-white shadow-lg border-b-4 border-amber-500">
-        <div class="max-w-7xl mx-auto px-4 py-5 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div class="flex items-center gap-3 text-center sm:text-left">
-                <div class="w-12 h-12 rounded-full bg-amber-500 flex items-center justify-center text-scout-900 font-bold text-2xl shadow-inner border-2 border-white">
-                    <i class="fa-solid fa-campground"></i>
-                </div>
-                <div>
-                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-amber-100">ระบบเช็คชื่อกิจกรรมลูกเสือ</h1>
-                    <p class="text-xs sm:text-sm text-amber-200/80 font-light">บันทึกการเข้าร่วมและการแต่งกายนักเรียน & ครูผู้สอน</p>
-                </div>
+<!-- Modal เพิ่มรายชื่อนักเรียนทีละหลายคน -->
+    <div id="bulkImportModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center hidden z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-scout-800 text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-users-viewfinder text-scout-500"></i> เพิ่มรายชื่อนักเรียนหลายคน
+                </h3>
+                <button onclick="closeBulkModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
             </div>
-            <!-- Quick Date Badge -->
-            <div class="bg-scout-900/60 backdrop-blur-sm border border-amber-500/30 px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-2 text-amber-200">
-                <i class="fa-regular fa-calendar-days text-amber-400"></i>
-                <span id="currentDateText">วันที่ปัจจุบัน</span>
-            </div>
-        </div>
-    </header>
-
-    <!-- Main Content Container -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-grow space-y-6">
-
-        <!-- Dashboard Stat Cards -->
-        <section class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-            <!-- Student Present -->
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-emerald-100 flex items-center justify-between">
-                <div>
-                    <p class="text-xs text-slate-500 font-medium">ลูกเสือมาเรียน</p>
-                    <h3 class="text-xl sm:text-2xl font-bold text-emerald-600 mt-1" id="statStudentPresent">0</h3>
-                </div>
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
-                    <i class="fa-solid fa-user-check"></i>
-                </div>
-            </div>
-
-            <!-- Student Leave/Absent -->
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-rose-100 flex items-center justify-between">
-                <div>
-                    <p class="text-xs text-slate-500 font-medium">ลูกเสือ ลา/ขาด</p>
-                    <h3 class="text-xl sm:text-2xl font-bold text-rose-600 mt-1">
-                        <span id="statStudentLeave">0</span> / <span id="statStudentAbsent">0</span>
-                    </h3>
-                </div>
-                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg">
-                    <i class="fa-solid fa-user-xmark"></i>
-                </div>
-            </div>
-
-            <!-- Student Dress Code Warning -->
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-amber-100 flex items-center justify-between">
-                <div>
-                    <p class="text-xs text-slate-500 font-medium">แต่งกายไม่เรียบร้อย</p>
-                    <h3 class="text-xl sm:text-2xl font-bold text-amber-600 mt-1" id="statStudentDressIssue">0</h3>
-                </div>
-                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
-                    <i class="fa-solid fa-shirt"></i>
-                </div>
-            </div>
-
-            <!-- Teachers Active -->
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-blue-100 flex items-center justify-between">
-                <div>
-                    <p class="text-xs text-slate-500 font-medium">ครูปฏิบัติหน้าที่</p>
-                    <h3 class="text-xl sm:text-2xl font-bold text-blue-600 mt-1" id="statTeacherPresent">0</h3>
-                </div>
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">
-                    <i class="fa-solid fa-user-tie"></i>
-                </div>
-            </div>
-
-            <!-- Teachers Absent -->
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between col-span-2 lg:col-span-1">
-                <div>
-                    <p class="text-xs text-slate-500 font-medium">ครู ลา/ขาด</p>
-                    <h3 class="text-xl sm:text-2xl font-bold text-slate-700 mt-1" id="statTeacherAbsent">0</h3>
-                </div>
-                <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-lg">
-                    <i class="fa-solid fa-user-slash"></i>
-                </div>
-            </div>
-        </section>
-
-        <!-- Mode Switcher Tabs -->
-        <div class="bg-white p-2 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-center gap-2 max-w-md mx-auto">
-            <button id="tabBtnStudent" onclick="switchMode('student')" class="flex-1 py-2.5 px-4 rounded-xl font-medium text-sm transition-all flex items-center justify-center gap-2 bg-scout-600 text-white shadow-md">
-                <i class="fa-solid fa-graduation-cap"></i>
-                เช็คชื่อนักเรียนลูกเสือ
-            </button>
-            <button id="tabBtnTeacher" onclick="switchMode('teacher')" class="flex-1 py-2.5 px-4 rounded-xl font-medium text-sm transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
-                <i class="fa-solid fa-chalkboard-user"></i>
-                เช็คชื่อครูผู้สอน
-            </button>
-        </div>
-
-        <!-- FORM SECTION -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 transition-all">
-
-            <!-- Student Form -->
-            <form id="studentForm" class="space-y-4" onsubmit="handleStudentSubmit(event)">
-                <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
-                    <h2 class="text-lg font-bold text-scout-800 flex items-center gap-2">
-                        <i class="fa-solid fa-user-plus text-scout-500"></i> บันทึกข้อมูลลูกเสือ
-                    </h2>
-                    <span class="text-xs bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full font-medium">โหมดนักเรียน</span>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">เลขที่ / รหัสนักเรียน <span class="text-rose-500">*</span></label>
-                        <input type="text" id="stdCode" required placeholder="เช่น 01 หรือ 10234" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-scout-500/50 text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อ - นามสกุล <span class="text-rose-500">*</span></label>
-                        <input type="text" id="stdName" required placeholder="เด็กชาย/เด็กหญิง/นาย/นางสาว..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-scout-500/50 text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">หมู่ / กอง <span class="text-rose-500">*</span></label>
-                        <input type="text" id="stdGroup" required placeholder="เช่น หมู่ 1 / ม.2/1" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-scout-500/50 text-sm">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                    <!-- Status Attendance -->
-                    <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-2">การเข้าร่วมกิจกรรม <span class="text-rose-500">*</span></label>
-                        <div class="grid grid-cols-3 gap-2">
-                            <label class="cursor-pointer">
-                                <input type="radio" name="stdAttendance" value="มา" checked class="peer hidden" onchange="toggleDressCodeVisibility('student')">
-                                <div class="py-2 text-center text-sm rounded-xl border border-slate-200 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition-all font-medium text-slate-700">
-                                    <i class="fa-regular fa-circle-check mr-1"></i> มา
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="stdAttendance" value="ลา" class="peer hidden" onchange="toggleDressCodeVisibility('student')">
-                                <div class="py-2 text-center text-sm rounded-xl border border-slate-200 peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500 transition-all font-medium text-slate-700">
-                                    <i class="fa-regular fa-clock mr-1"></i> ลา
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="stdAttendance" value="ขาด" class="peer hidden" onchange="toggleDressCodeVisibility('student')">
-                                <div class="py-2 text-center text-sm rounded-xl border border-slate-200 peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition-all font-medium text-slate-700">
-                                    <i class="fa-regular fa-circle-xmark mr-1"></i> ขาด
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Status Dress Code -->
-                    <div id="stdDressContainer">
-                        <label class="block text-xs font-medium text-slate-600 mb-2">การแต่งกาย</label>
-                        <div class="grid grid-cols-2 gap-2">
-                            <label class="cursor-pointer">
-                                <input type="radio" name="stdDress" value="เรียบร้อย" checked class="peer hidden" onchange="toggleDressNote('student')">
-                                <div class="py-2 text-center text-sm rounded-xl border border-slate-200 peer-checked:bg-scoutGreen-600 peer-checked:text-white peer-checked:border-scoutGreen-600 transition-all font-medium text-slate-700">
-                                    <i class="fa-solid fa-user-shield mr-1"></i> เรียบร้อย
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="stdDress" value="ไม่เรียบร้อย" class="peer hidden" onchange="toggleDressNote('student')">
-                                <div class="py-2 text-center text-sm rounded-xl border border-slate-200 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition-all font-medium text-slate-700">
-                                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> ไม่เรียบร้อย
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Quick Dress Code Issues Note -->
-                <div id="stdDressNoteBox" class="hidden bg-amber-50 p-3 rounded-xl border border-amber-200 space-y-2">
-                    <label class="block text-xs font-semibold text-amber-900">ระบุข้อผิดพลาดการแต่งกาย (เลือกได้มากกว่า 1 ข้อ หรือพิมพ์เพิ่ม)</label>
-                    <div class="flex flex-wrap gap-2 text-xs">
-                        <button type="button" onclick="addQuickNote('stdNote', 'ขาดหมวก')" class="px-2.5 py-1 bg-white border border-amber-300 rounded-lg hover:bg-amber-100 text-amber-800">+ ขาดหมวก</button>
-                        <button type="button" onclick="addQuickNote('stdNote', 'ขาดผ้าผูกคอ')" class="px-2.5 py-1 bg-white border border-amber-300 rounded-lg hover:bg-amber-100 text-amber-800">+ ขาดผ้าผูกคอ</button>
-                        <button type="button" onclick="addQuickNote('stdNote', 'ขาดวอเกิ้ล')" class="px-2.5 py-1 bg-white border border-amber-300 rounded-lg hover:bg-amber-100 text-amber-800">+ ขาดวอเกิ้ล</button>
-                        <button type="button" onclick="addQuickNote('stdNote', 'ขาดเข็มขัด')" class="px-2.5 py-1 bg-white border border-amber-300 rounded-lg hover:bg-amber-100 text-amber-800">+ ขาดเข็มขัด</button>
-                        <button type="button" onclick="addQuickNote('stdNote', 'ถุงเท้าผิดระเบียบ')" class="px-2.5 py-1 bg-white border border-amber-300 rounded-lg hover:bg-amber-100 text-amber-800">+ ถุงเท้าผิดระเบียบ</button>
-                    </div>
-                    <input type="text" id="stdNote" placeholder="รายละเอียดเพิ่มเติม เช่น ขาดหมวก, รองเท้าผิดประเภท..." class="w-full px-3 py-1.5 rounded-lg border border-amber-300 text-xs focus:outline-none focus:ring-1 focus:ring-amber-500">
-                </div>
-
-                <div class="flex justify-end pt-2">
-                    <button type="submit" class="w-full sm:w-auto px-6 py-2.5 bg-scout-600 hover:bg-scout-700 text-white font-medium rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-plus"></i> บันทึกข้อมูลนักเรียน
-                    </button>
-                </div>
-            </form>
-
-            <!-- Teacher Form (Hidden by default) -->
-            <form id="teacherForm" class="space-y-4 hidden" onsubmit="handleTeacherSubmit(event)">
-                <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
-                    <h2 class="text-lg font-bold text-scout-800 flex items-center gap-2">
-                        <i class="fa-solid fa-user-tie text-scout-500"></i> บันทึกข้อมูลครูผู้สอน / ผู้บังคับบัญชา
-                    </h2>
-                    <span class="text-xs bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full font-medium">โหมดครูผู้สอน</span>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อ - นามสกุล <span class="text-rose-500">*</span></label>
-                        <input type="text" id="tchName" required placeholder="นาย/นาง/นางสาว..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-scout-500/50 text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">ตำแหน่ง / กลุ่มสาระฯ <span class="text-rose-500">*</span></label>
-                        <input type="text" id="tchRole" required placeholder="เช่น ผู้กำกับลูกเสือ / กลุ่มสาระวิทยาศาสตร์" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-scout-500/50 text-sm">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                    <!-- Teacher Attendance Status -->
-                    <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-2">การปฏิบัติหน้าที่ <span class="text-rose-500">*</span></label>
-                        <div class="grid grid-cols-3 gap-2">
-                            <label class="cursor-pointer">
-                                <input type="radio" name="tchAttendance" value="มาปฏิบัติหน้าที่" checked class="peer hidden">
-                                <div class="py-2 text-center text-xs sm:text-sm rounded-xl border border-slate-200 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition-all font-medium text-slate-700">
-                                    มาปฏิบัติหน้าที่
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="tchAttendance" value="ลา" class="peer hidden">
-                                <div class="py-2 text-center text-xs sm:text-sm rounded-xl border border-slate-200 peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500 transition-all font-medium text-slate-700">
-                                    ลา
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="tchAttendance" value="ขาด" class="peer hidden">
-                                <div class="py-2 text-center text-xs sm:text-sm rounded-xl border border-slate-200 peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition-all font-medium text-slate-700">
-                                    ขาด
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Teacher Dress Status -->
-                    <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-2">การแต่งกาย</label>
-                        <div class="grid grid-cols-2 gap-2">
-                            <label class="cursor-pointer">
-                                <input type="radio" name="tchDress" value="ชุดฝึก/พิธีการเรียบร้อย" checked class="peer hidden" onchange="toggleDressNote('teacher')">
-                                <div class="py-2 text-center text-xs sm:text-sm rounded-xl border border-slate-200 peer-checked:bg-scoutGreen-600 peer-checked:text-white peer-checked:border-scoutGreen-600 transition-all font-medium text-slate-700">
-                                    ชุดเรียบร้อย
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="tchDress" value="ไม่เรียบร้อย" class="peer hidden" onchange="toggleDressNote('teacher')">
-                                <div class="py-2 text-center text-xs sm:text-sm rounded-xl border border-slate-200 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition-all font-medium text-slate-700">
-                                    ไม่เรียบร้อย
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="tchDressNoteBox" class="hidden">
-                    <label class="block text-xs font-medium text-slate-600 mb-1">หมายเหตุการแต่งกาย / อื่นๆ</label>
-                    <input type="text" id="tchNote" placeholder="ระบุเหตุผล หรือ อุปกรณ์ที่ไม่ครบ..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-scout-500/50">
-                </div>
-
-                <div class="flex justify-end pt-2">
-                    <button type="submit" class="w-full sm:w-auto px-6 py-2.5 bg-scout-600 hover:bg-scout-700 text-white font-medium rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-plus"></i> บันทึกข้อมูลครูผู้สอน
-                    </button>
-                </div>
-            </form>
-        </div>
-
-        <!-- TABLE SECTION -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-            <!-- Table Header Controls -->
-            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
-                <div class="flex items-center gap-2">
-                    <button id="viewTabStudent" onclick="switchViewTable('student')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-scout-100 text-scout-800">
-                        รายการนักเรียน (<span id="countStudentBadge">0</span>)
-                    </button>
-                    <button id="viewTabTeacher" onclick="switchViewTable('teacher')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-500 hover:bg-slate-100">
-                        รายการครูผู้สอน (<span id="countTeacherBadge">0</span>)
-                    </button>
-                </div>
-
-                <div class="flex items-center gap-2 justify-end">
-                    <!-- Export CSV Button -->
-                    <button onclick="exportCSV()" class="px-3.5 py-1.5 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
-                        <i class="fa-solid fa-file-excel"></i> Export CSV
-                    </button>
-                    <!-- Clear All Button -->
-                    <button onclick="clearAllData()" class="px-3.5 py-1.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
-                        <i class="fa-solid fa-trash-can"></i> ล้างข้อมูลทั้งหมด
-                    </button>
-                </div>
-            </div>
-
-            <!-- Student Table -->
-            <div id="studentTableWrapper" class="overflow-x-auto custom-scrollbar">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-slate-50 text-slate-500 text-xs uppercase font-medium border-b border-slate-100">
-                        <tr>
-                            <th class="py-3 px-4">เลขที่/รหัส</th>
-                            <th class="py-3 px-4">ชื่อ - นามสกุล</th>
-                            <th class="py-3 px-4">หมู่/กอง</th>
-                            <th class="py-3 px-4 text-center">สถานะเข้าร่วม</th>
-                            <th class="py-3 px-4 text-center">การแต่งกาย</th>
-                            <th class="py-3 px-4">หมายเหตุ</th>
-                            <th class="py-3 px-4 text-center">จัดการ</th>
-                        </tr>
-                    </thead>
-                    <tbody id="studentTableBody" class="divide-y divide-slate-100 text-slate-700">
-                        <!-- Student Rows JS Inserted -->
-                    </tbody>
-                </table>
-                <div id="studentEmptyState" class="py-12 text-center text-slate-400 text-sm hidden">
-                    <i class="fa-regular fa-folder-open text-3xl mb-2 block"></i>
-                    ยังไม่มีข้อมูลบันทึกของนักเรียน
-                </div>
-            </div>
-
-            <!-- Teacher Table -->
-            <div id="teacherTableWrapper" class="overflow-x-auto custom-scrollbar hidden">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-slate-50 text-slate-500 text-xs uppercase font-medium border-b border-slate-100">
-                        <tr>
-                            <th class="py-3 px-4">ชื่อ - นามสกุล</th>
-                            <th class="py-3 px-4">ตำแหน่ง / กลุ่มสาระฯ</th>
-                            <th class="py-3 px-4 text-center">การปฏิบัติหน้าที่</th>
-                            <th class="py-3 px-4 text-center">การแต่งกาย</th>
-                            <th class="py-3 px-4">หมายเหตุ</th>
-                            <th class="py-3 px-4 text-center">จัดการ</th>
-                        </tr>
-                    </thead>
-                    <tbody id="teacherTableBody" class="divide-y divide-slate-100 text-slate-700">
-                        <!-- Teacher Rows JS Inserted -->
-                    </tbody>
-                </table>
-                <div id="teacherEmptyState" class="py-12 text-center text-slate-400 text-sm hidden">
-                    <i class="fa-regular fa-folder-open text-3xl mb-2 block"></i>
-                    ยังไม่มีข้อมูลบันทึกของครูผู้สอน
-                </div>
-            </div>
-        </div>
-
-    </main>
-
-    <!-- Custom Toast Message Notification -->
-    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 z-50">
-        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
-        <span id="toastMsg" class="text-sm">บันทึกข้อมูลเรียบร้อย</span>
-    </div>
-
-    <!-- Confirm Modal -->
-    <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center hidden z-50 p-4">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
-            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">
-                <i class="fa-solid fa-triangle-exclamation"></i>
-            </div>
-            <div class="text-center">
-                <h3 class="font-bold text-slate-800 text-lg" id="modalTitle">ยืนยันการลบ</h3>
-                <p class="text-xs text-slate-500 mt-1" id="modalDesc">คุณแน่ใจหรือไม่ที่จะลบรายการนี้ ข้อมูลที่ลบจะไม่สามารถกู้คืนได้</p>
-            </div>
-            <div class="flex gap-2">
-                <button onclick="closeModal()" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium">ยกเลิก</button>
-                <button id="modalConfirmBtn" class="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-medium">ยืนยันลบ</button>
+            <p class="text-xs text-slate-500">
+                วางรายชื่อทีละบรรทัด รูปแบบ: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-scout-700">เลขที่, ชื่อ-นามสกุล, หมู่/กอง</code><br>
+                (เช่น ก๊อปปี้จาก Excel มาวางได้เลย ระบบจะตั้งสถานะเริ่มต้นเป็น <b>มา / แต่งกายเรียบร้อย</b>)
+            </p>
+            <textarea id="bulkTextInput" rows="7" placeholder="01, เด็กชายสมชาย ใจดี, หมู่ 1 / ม.2/1
+02, เด็กหญิงสมหญิง รักเรียน, หมู่ 1 / ม.2/1
+03, เด็กชายมานะ อดทน, หมู่ 2 / ม.2/1" class="w-full p-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-scout-500/50 font-sans"></textarea>
+            <div class="flex gap-2 justify-end">
+                <button onclick="loadSampleStudents()" class="mr-auto px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-xl text-xs font-medium">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> ใส่รายชื่อตัวอย่าง
+                </button>
+                <button onclick="closeBulkModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium">ยกเลิก</button>
+                <button onclick="processBulkImport()" class="px-4 py-2 bg-scout-600 hover:bg-scout-700 text-white rounded-xl text-sm font-medium">
+                    <i class="fa-solid fa-file-import mr-1"></i> นำเข้าทั้งหมด
+                </button>
             </div>
         </div>
     </div>
-
-    <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200/80 py-4 text-center text-xs text-slate-500 mt-8">
-        <p>ระบบเช็คชื่อและตรวจการแต่งกายกิจกรรมลูกเสือ &copy; บันทึกข้อมูลลงอุปกรณ์ (LocalStorage)</p>
-    </footer>
 
     <!-- JavaScript Application Logic -->
     <script>
         // State Application Data
-        let currentMode = 'student'; // 'student' or 'teacher'
+        let currentMode = 'student';
         let currentViewTable = 'student';
         let studentData = [];
         let teacherData = [];
-        let itemToDelete = null; // { type: 'student'|'teacher', index: number }
+        let itemToDelete = null;
 
         // Initialization
         window.onload = function() {
-            // Set Today Date Display
             const today = new Date();
             const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
             document.getElementById('currentDateText').innerText = today.toLocaleDateString('th-TH', options);
 
-            // Load data from LocalStorage
-            loadLocalStorageData();
+            // เพิ่มปุ่ม "เพิ่มหลายคน" เข้าไปในหัวฟอร์มนักเรียนอัตโนมัติ
+            const stdHeader = document.querySelector('#studentForm > div:first-child');
+            if (stdHeader) {
+                const bulkBtn = document.createElement('button');
+                bulkBtn.type = 'button';
+                bulkBtn.onclick = openBulkModal;
+                bulkBtn.className = 'text-xs bg-scout-100 hover:bg-scout-200 text-scout-800 px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 ml-auto mr-2';
+                bulkBtn.innerHTML = '<i class="fa-solid fa-users-line"></i> เพิ่มทีละหลายคน';
+                stdHeader.insertBefore(bulkBtn, stdHeader.lastElementChild);
+            }
 
-            // Render tables & stats
+            loadLocalStorageData();
             renderAll();
+        };
+
+        // --- Bulk Import Functions ---
+        function openBulkModal() {
+            document.getElementById('bulkImportModal').classList.remove('hidden');
         }
 
-        // Switch Entry Mode (Student / Teacher Form)
+        function closeBulkModal() {
+            document.getElementById('bulkImportModal').classList.add('hidden');
+        }
+
+        function loadSampleStudents() {
+            const samples = [
+                "01, เด็กชายกิตติศักดิ์ ใจกล้า, หมู่ 1 / ม.2/1",
+                "02, เด็กหญิงชุติมา รักดี, หมู่ 1 / ม.2/1",
+                "03, เด็กชายณัฐวุฒิ มั่นคง, หมู่ 1 / ม.2/1",
+                "04, เด็กหญิงปิยะนุช สดใส, หมู่ 2 / ม.2/1",
+                "05, เด็กชายธนากร ขยันยิ่ง, หมู่ 2 / ม.2/1"
+            ].join('\n');
+            document.getElementById('bulkTextInput').value = samples;
+        }
+
+        function processBulkImport() {
+            const rawText = document.getElementById('bulkTextInput').value.trim();
+            if (!rawText) {
+                showToast('กรุณาวางรายชื่อนักเรียนก่อนนำเข้า', 'error');
+                return;
+            }
+
+            const lines = rawText.split(/\r?\n/);
+            let addedCount = 0;
+
+            lines.forEach(line => {
+                const trimmed = line.trim();
+                if (!trimmed) return;
+                // รองรับทั้งการคั่นด้วยลูกน้ำ (,) หรือ Tab (กรณีก็อปปี้จาก Excel)
+                const parts = trimmed.split(/[\t,]+/).map(p => p.trim());
+                if (parts.length >= 2) {
+                    studentData.push({
+                        code: parts[0] || '-',
+                        name: parts[1] || '-',
+                        group: parts[2] || 'ไม่ระบุหมู่',
+                        attendance: 'มา',
+                        dress: 'เรียบร้อย',
+                        note: ''
+                    });
+                    addedCount++;
+                }
+            });
+
+            if (addedCount > 0) {
+                saveLocalStorageData();
+                renderAll();
+                document.getElementById('bulkTextInput').value = '';
+                closeBulkModal();
+                showToast(`เพิ่มรายชื่อนักเรียนสำเร็จ ${addedCount} คน`);
+            } else {
+                showToast('รูปแบบข้อความไม่ถูกต้อง กรุณาคั่นด้วยเครื่องหมาย , หรือ Tab', 'error');
+            }
+        }
+
+        // --- Switch Tabs ---
         function switchMode(mode) {
             currentMode = mode;
             const stdBtn = document.getElementById('tabBtnStudent');
@@ -470,7 +125,7 @@
             const stdForm = document.getElementById('studentForm');
             const tchForm = document.getElementById('teacherForm');
 
-            if(mode === 'student') {
+            if (mode === 'student') {
                 stdBtn.className = "flex-1 py-2.5 px-4 rounded-xl font-medium text-sm transition-all flex items-center justify-center gap-2 bg-scout-600 text-white shadow-md";
                 tchBtn.className = "flex-1 py-2.5 px-4 rounded-xl font-medium text-sm transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100";
                 stdForm.classList.remove('hidden');
@@ -485,7 +140,6 @@
             }
         }
 
-        // Switch View Table Tabs
         function switchViewTable(tab) {
             currentViewTable = tab;
             const stdBtn = document.getElementById('viewTabStudent');
@@ -493,7 +147,7 @@
             const stdTable = document.getElementById('studentTableWrapper');
             const tchTable = document.getElementById('teacherTableWrapper');
 
-            if(tab === 'student') {
+            if (tab === 'student') {
                 stdBtn.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-scout-100 text-scout-800";
                 tchBtn.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-500 hover:bg-slate-100";
                 stdTable.classList.remove('hidden');
@@ -506,124 +160,86 @@
             }
         }
 
-        // Toggle Dress Code UI when Absence is selected
+        // --- Form Visibility Helpers ---
         function toggleDressCodeVisibility(type) {
-            if(type === 'student') {
-                const att = document.querySelector('input[name="stdAttendance"]:checked').value;
-                const dressContainer = document.getElementById('stdDressContainer');
-                const dressNoteBox = document.getElementById('stdDressNoteBox');
-
-                if(att === 'ขาด' || att === 'ลา') {
-                    dressContainer.classList.add('opacity-40', 'pointer-events-none');
-                    dressNoteBox.classList.add('hidden');
-                } else {
-                    dressContainer.classList.remove('opacity-40', 'pointer-events-none');
-                    toggleDressNote('student');
-                }
-            }
-        }
-
-        // Toggle Dress Code Note Input Box
-        function toggleDressNote(type) {
-            if(type === 'student') {
-                const dress = document.querySelector('input[name="stdDress"]:checked').value;
-                const att = document.querySelector('input[name="stdAttendance"]:checked').value;
+            if (type === 'student') {
+                const attendance = document.querySelector('input[name="stdAttendance"]:checked').value;
+                const container = document.getElementById('stdDressContainer');
                 const noteBox = document.getElementById('stdDressNoteBox');
-                if(dress === 'ไม่เรียบร้อย' && att === 'มา') {
-                    noteBox.classList.remove('hidden');
+                if (attendance === 'มา') {
+                    container.classList.remove('opacity-40', 'pointer-events-none');
+                    toggleDressNote('student');
                 } else {
-                    noteBox.classList.add('hidden');
-                }
-            } else if(type === 'teacher') {
-                const dress = document.querySelector('input[name="tchDress"]:checked').value;
-                const noteBox = document.getElementById('tchDressNoteBox');
-                if(dress === 'ไม่เรียบร้อย') {
-                    noteBox.classList.remove('hidden');
-                } else {
+                    container.classList.add('opacity-40', 'pointer-events-none');
                     noteBox.classList.add('hidden');
                 }
             }
         }
 
-        // Add Quick Keyword to Note Input
+        function toggleDressNote(type) {
+            if (type === 'student') {
+                const dress = document.querySelector('input[name="stdDress"]:checked').value;
+                document.getElementById('stdDressNoteBox').classList.toggle('hidden', dress !== 'ไม่เรียบร้อย');
+            } else {
+                const dress = document.querySelector('input[name="tchDress"]:checked').value;
+                document.getElementById('tchDressNoteBox').classList.toggle('hidden', dress !== 'ไม่เรียบร้อย');
+            }
+        }
+
         function addQuickNote(inputId, text) {
             const input = document.getElementById(inputId);
-            if(input.value.trim() === '') {
+            const current = input.value.trim();
+            if (!current) {
                 input.value = text;
-            } else if(!input.value.includes(text)) {
-                input.value += `, ${text}`;
+            } else if (!current.includes(text)) {
+                input.value = current + ', ' + text;
             }
         }
 
-        // Handle Form Submission for Student
+        // --- Form Submissions ---
         function handleStudentSubmit(e) {
             e.preventDefault();
             const code = document.getElementById('stdCode').value.trim();
             const name = document.getElementById('stdName').value.trim();
             const group = document.getElementById('stdGroup').value.trim();
             const attendance = document.querySelector('input[name="stdAttendance"]:checked').value;
-            let dress = document.querySelector('input[name="stdDress"]:checked').value;
-            let note = document.getElementById('stdNote').value.trim();
+            const dress = attendance === 'มา' ? document.querySelector('input[name="stdDress"]:checked').value : '-';
+            const note = (attendance === 'มา' && dress === 'ไม่เรียบร้อย') ? document.getElementById('stdNote').value.trim() : '';
 
-            if(attendance !== 'มา') {
-                dress = '-';
-                note = '-';
-            }
-
-            studentData.push({
-                id: Date.now(),
-                code,
-                name,
-                group,
-                attendance,
-                dress,
-                note: note || '-'
-            });
-
+            studentData.push({ code, name, group, attendance, dress, note });
             saveLocalStorageData();
             renderAll();
-            
-            // Reset Form Fields
-            document.getElementById('studentForm').reset();
+
+            e.target.reset();
             toggleDressCodeVisibility('student');
+            toggleDressNote('student');
             showToast('บันทึกข้อมูลนักเรียนเรียบร้อย');
         }
 
-        // Handle Form Submission for Teacher
         function handleTeacherSubmit(e) {
             e.preventDefault();
             const name = document.getElementById('tchName').value.trim();
             const role = document.getElementById('tchRole').value.trim();
             const attendance = document.querySelector('input[name="tchAttendance"]:checked').value;
-            const dress = document.querySelector('input[name="tchDress"]:checked').value;
-            const note = document.getElementById('tchNote').value.trim();
+            const dress = attendance === 'มาปฏิบัติหน้าที่' ? document.querySelector('input[name="tchDress"]:checked').value : '-';
+            const note = (attendance === 'มาปฏิบัติหน้าที่' && dress === 'ไม่เรียบร้อย') ? document.getElementById('tchNote').value.trim() : '';
 
-            teacherData.push({
-                id: Date.now(),
-                name,
-                role,
-                attendance,
-                dress,
-                note: note || '-'
-            });
-
+            teacherData.push({ name, role, attendance, dress, note });
             saveLocalStorageData();
             renderAll();
 
-            // Reset Form Fields
-            document.getElementById('teacherForm').reset();
+            e.target.reset();
             toggleDressNote('teacher');
             showToast('บันทึกข้อมูลครูผู้สอนเรียบร้อย');
         }
 
-        // Render Tables & Statistics
+        // --- Render Tables & Stats ---
         function renderAll() {
             renderStudentTable();
             renderTeacherTable();
             updateStats();
         }
 
-        // Render Student Table
         function renderStudentTable() {
             const tbody = document.getElementById('studentTableBody');
             const emptyState = document.getElementById('studentEmptyState');
@@ -634,30 +250,27 @@
                 emptyState.classList.remove('hidden');
                 return;
             }
-
             emptyState.classList.add('hidden');
-            tbody.innerHTML = studentData.map((item, index) => {
-                let attBadge = '';
-                if(item.attendance === 'มา') attBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-check mr-1"></i>มา</span>';
-                else if(item.attendance === 'ลา') attBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800"><i class="fa-solid fa-clock mr-1"></i>ลา</span>';
-                else attBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800"><i class="fa-solid fa-xmark mr-1"></i>ขาด</span>';
 
-                let dressBadge = '';
-                if(item.dress === 'เรียบร้อย') dressBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">เรียบร้อย</span>';
-                else if(item.dress === 'ไม่เรียบร้อย') dressBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">ไม่เรียบร้อย</span>';
-                else dressBadge = '<span class="text-slate-400 text-xs">-</span>';
+            tbody.innerHTML = studentData.map((s, idx) => {
+                const statusClass = s.attendance === 'มา' ? 'bg-emerald-100 text-emerald-700' :
+                                    s.attendance === 'ลา' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700';
+                const dressClass = s.dress === 'เรียบร้อย' ? 'text-emerald-600' :
+                                   s.dress === 'ไม่เรียบร้อย' ? 'text-amber-600 font-semibold' : 'text-slate-400';
 
                 return `
-                    <tr class="hover:bg-slate-50 transition-colors">
-                        <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(item.code)}</td>
-                        <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(item.name)}</td>
-                        <td class="py-3 px-4 text-slate-600">${escapeHtml(item.group)}</td>
-                        <td class="py-3 px-4 text-center">${attBadge}</td>
-                        <td class="py-3 px-4 text-center">${dressBadge}</td>
-                        <td class="py-3 px-4 text-xs text-slate-500 max-w-xs truncate">${escapeHtml(item.note)}</td>
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-3 px-4 font-medium">${s.code}</td>
+                        <td class="py-3 px-4 font-medium text-slate-800">${s.name}</td>
+                        <td class="py-3 px-4 text-slate-500">${s.group}</td>
                         <td class="py-3 px-4 text-center">
-                            <button onclick="confirmDelete('student', ${index})" class="w-8 h-8 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition-colors flex items-center justify-center mx-auto">
-                                <i class="fa-regular fa-trash-can"></i>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-medium ${statusClass}">${s.attendance}</span>
+                        </td>
+                        <td class="py-3 px-4 text-center text-xs ${dressClass}">${s.dress}</td>
+                        <td class="py-3 px-4 text-xs text-slate-500">${s.note || '-'}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="confirmDelete('student', ${idx})" class="text-rose-500 hover:text-rose-700 p-1.5 rounded-lg hover:bg-rose-50 transition-all" title="ลบ">
+                                <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </td>
                     </tr>
@@ -665,7 +278,6 @@
             }).join('');
         }
 
-        // Render Teacher Table
         function renderTeacherTable() {
             const tbody = document.getElementById('teacherTableBody');
             const emptyState = document.getElementById('teacherEmptyState');
@@ -676,28 +288,26 @@
                 emptyState.classList.remove('hidden');
                 return;
             }
-
             emptyState.classList.add('hidden');
-            tbody.innerHTML = teacherData.map((item, index) => {
-                let attBadge = '';
-                if(item.attendance === 'มาปฏิบัติหน้าที่') attBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">ปฏิบัติหน้าที่</span>';
-                else if(item.attendance === 'ลา') attBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">ลา</span>';
-                else attBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">ขาด</span>';
 
-                let dressBadge = item.dress === 'ชุดฝึก/พิธีการเรียบร้อย' 
-                    ? '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">เรียบร้อย</span>' 
-                    : '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">ไม่เรียบร้อย</span>';
+            tbody.innerHTML = teacherData.map((t, idx) => {
+                const statusClass = t.attendance === 'มาปฏิบัติหน้าที่' ? 'bg-blue-100 text-blue-700' :
+                                    t.attendance === 'ลา' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700';
+                const dressClass = t.dress.includes('เรียบร้อย') && t.dress !== 'ไม่เรียบร้อย' ? 'text-emerald-600' :
+                                   t.dress === 'ไม่เรียบร้อย' ? 'text-amber-600 font-semibold' : 'text-slate-400';
 
                 return `
-                    <tr class="hover:bg-slate-50 transition-colors">
-                        <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(item.name)}</td>
-                        <td class="py-3 px-4 text-slate-600">${escapeHtml(item.role)}</td>
-                        <td class="py-3 px-4 text-center">${attBadge}</td>
-                        <td class="py-3 px-4 text-center">${dressBadge}</td>
-                        <td class="py-3 px-4 text-xs text-slate-500 max-w-xs truncate">${escapeHtml(item.note)}</td>
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-3 px-4 font-medium text-slate-800">${t.name}</td>
+                        <td class="py-3 px-4 text-slate-500">${t.role}</td>
                         <td class="py-3 px-4 text-center">
-                            <button onclick="confirmDelete('teacher', ${index})" class="w-8 h-8 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition-colors flex items-center justify-center mx-auto">
-                                <i class="fa-regular fa-trash-can"></i>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-medium ${statusClass}">${t.attendance}</span>
+                        </td>
+                        <td class="py-3 px-4 text-center text-xs ${dressClass}">${t.dress}</td>
+                        <td class="py-3 px-4 text-xs text-slate-500">${t.note || '-'}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="confirmDelete('teacher', ${idx})" class="text-rose-500 hover:text-rose-700 p-1.5 rounded-lg hover:bg-rose-50 transition-all" title="ลบ">
+                                <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </td>
                     </tr>
@@ -705,76 +315,50 @@
             }).join('');
         }
 
-        // Update Dashboard Statistics Cards
         function updateStats() {
-            const stdPresent = studentData.filter(d => d.attendance === 'มา').length;
-            const stdLeave = studentData.filter(d => d.attendance === 'ลา').length;
-            const stdAbsent = studentData.filter(d => d.attendance === 'ขาด').length;
-            const stdDressIssue = studentData.filter(d => d.attendance === 'มา' && d.dress === 'ไม่เรียบร้อย').length;
+            document.getElementById('statStudentPresent').innerText = studentData.filter(s => s.attendance === 'มา').length;
+            document.getElementById('statStudentLeave').innerText = studentData.filter(s => s.attendance === 'ลา').length;
+            document.getElementById('statStudentAbsent').innerText = studentData.filter(s => s.attendance === 'ขาด').length;
+            document.getElementById('statStudentDressIssue').innerText = studentData.filter(s => s.dress === 'ไม่เรียบร้อย').length;
 
-            const tchPresent = teacherData.filter(d => d.attendance === 'มาปฏิบัติหน้าที่').length;
-            const tchAbsent = teacherData.filter(d => d.attendance === 'ขาด' || d.attendance === 'ลา').length;
-
-            document.getElementById('statStudentPresent').innerText = stdPresent;
-            document.getElementById('statStudentLeave').innerText = stdLeave;
-            document.getElementById('statStudentAbsent').innerText = stdAbsent;
-            document.getElementById('statStudentDressIssue').innerText = stdDressIssue;
-
-            document.getElementById('statTeacherPresent').innerText = tchPresent;
-            document.getElementById('statTeacherAbsent').innerText = tchAbsent;
+            document.getElementById('statTeacherPresent').innerText = teacherData.filter(t => t.attendance === 'มาปฏิบัติหน้าที่').length;
+            document.getElementById('statTeacherAbsent').innerText = teacherData.filter(t => t.attendance === 'ลา' || t.attendance === 'ขาด').length;
         }
 
-        // Trigger Confirm Delete Modal
+        // --- Delete & Clear ---
         function confirmDelete(type, index) {
             itemToDelete = { type, index };
-            const modal = document.getElementById('confirmModal');
-            const title = document.getElementById('modalTitle');
-            const desc = document.getElementById('modalDesc');
-
-            title.innerText = 'ยืนยันการลบรายการ';
-            desc.innerText = type === 'student' ? 'คุณต้องการลบข้อมูลลูกเสือคนนี้ใช่หรือไม่?' : 'คุณต้องการลบข้อมูลครูผู้สอนท่านนี้ใช่หรือไม่?';
-            
+            document.getElementById('modalTitle').innerText = 'ยืนยันการลบรายการ';
+            document.getElementById('modalDesc').innerText = 'คุณแน่ใจหรือไม่ที่จะลบข้อมูลแถวนี้?';
             document.getElementById('modalConfirmBtn').onclick = executeDelete;
-            modal.classList.remove('hidden');
+            document.getElementById('confirmModal').classList.remove('hidden');
         }
 
-        // Execute Deletion
         function executeDelete() {
-            if(!itemToDelete) return;
-
-            if(itemToDelete.type === 'student') {
+            if (!itemToDelete) return;
+            if (itemToDelete.type === 'student') {
                 studentData.splice(itemToDelete.index, 1);
             } else {
                 teacherData.splice(itemToDelete.index, 1);
             }
-
             saveLocalStorageData();
             renderAll();
             closeModal();
-            showToast('ลบรายการเรียบร้อยแล้ว');
+            showToast('ลบข้อมูลเรียบร้อย');
         }
 
-        // Clear All Data
         function clearAllData() {
-            if(studentData.length === 0 && teacherData.length === 0) {
-                showToast('ไม่มีข้อมูลให้ล้าง', 'info');
-                return;
-            }
-
-            itemToDelete = null;
-            const modal = document.getElementById('confirmModal');
-            document.getElementById('modalTitle').innerText = 'ยืนยันล้างข้อมูลทั้งหมด';
-            document.getElementById('modalDesc').innerText = 'ข้อมูลทั้งนักเรียนและครูผู้สอนทั้งหมดจะถูกลบถาวร ไม่สามารถกู้คืนได้';
-            
-            document.getElementById('modalConfirmBtn').onclick = function() {
+            document.getElementById('modalTitle').innerText = 'ล้างข้อมูลทั้งหมด';
+            document.getElementById('modalDesc').innerText = 'ข้อมูลนักเรียนและครูทั้งหมดจะถูกลบออกจากเครื่องนี้';
+            document.getElementById('modalConfirmBtn').onclick = () => {
                 studentData = [];
                 teacherData = [];
                 saveLocalStorageData();
                 renderAll();
                 closeModal();
-                showToast('ล้างข้อมูลทั้งหมดเรียบร้อยแล้ว');
+                showToast('ล้างข้อมูลทั้งหมดแล้ว');
             };
-            modal.classList.remove('hidden');
+            document.getElementById('confirmModal').classList.remove('hidden');
         }
 
         function closeModal() {
@@ -782,95 +366,53 @@
             itemToDelete = null;
         }
 
-        // Export Data to CSV (with Thai UTF-8 BOM Support)
-        function exportCSV() {
-            if(studentData.length === 0 && teacherData.length === 0) {
-                showToast('ไม่มีข้อมูลสำหรับส่งออก CSV', 'error');
-                return;
-            }
-
-            let csvContent = "\uFEFF"; // UTF-8 BOM for Thai language in Excel
-
-            // Student Section CSV
-            csvContent += "--- ข้อมูลการเข้าร่วมกิจกรรมนักเรียนลูกเสือ ---\n";
-            csvContent += "เลขที่/รหัส,ชื่อ-นามสกุล,หมู่/กอง,สถานะเข้าร่วม,การแต่งกาย,หมายเหตุ\n";
-            studentData.forEach(s => {
-                csvContent += `"${s.code}","${s.name}","${s.group}","${s.attendance}","${s.dress}","${s.note}"\n`;
-            });
-
-            csvContent += "\n";
-
-            // Teacher Section CSV
-            csvContent += "--- ข้อมูลการปฏิบัติหน้าที่ครูผู้สอน ---\n";
-            csvContent += "ชื่อ-นามสกุล,ตำแหน่ง/กลุ่มสาระฯ,สถานะปฏิบัติหน้าที่,การแต่งกาย,หมายเหตุ\n";
-            teacherData.forEach(t => {
-                csvContent += `"${t.name}","${t.role}","${t.attendance}","${t.dress}","${t.note}"\n`;
-            });
-
-            // Trigger Download File
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            const dateStr = new Date().toISOString().slice(0, 10);
-            link.setAttribute("href", url);
-            link.setAttribute("download", `รายงานการเช็คชื่อลูกเสือ_${dateStr}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-
-            showToast('ดาวน์โหลดไฟล์ CSV เรียบร้อย');
-        }
-
-        // LocalStorage Management
+        // --- LocalStorage ---
         function saveLocalStorageData() {
-            localStorage.setItem('scout_student_data', JSON.stringify(studentData));
-            localStorage.setItem('scout_teacher_data', JSON.stringify(teacherData));
+            localStorage.setItem('scout_students', JSON.stringify(studentData));
+            localStorage.setItem('scout_teachers', JSON.stringify(teacherData));
         }
 
         function loadLocalStorageData() {
-            const savedStudents = localStorage.getItem('scout_student_data');
-            const savedTeachers = localStorage.getItem('scout_teacher_data');
-            if(savedStudents) {
-                try { studentData = JSON.parse(savedStudents); } catch(e) { studentData = []; }
-            }
-            if(savedTeachers) {
-                try { teacherData = JSON.parse(savedTeachers); } catch(e) { teacherData = []; }
-            }
+            const s = localStorage.getItem('scout_students');
+            const t = localStorage.getItem('scout_teachers');
+            if (s) studentData = JSON.parse(s);
+            if (t) teacherData = JSON.parse(t);
         }
 
-        // Toast Helper Notification
-        function showToast(msg, type = 'success') {
-            const toast = document.getElementById('toast');
-            const toastMsg = document.getElementById('toastMsg');
-            const toastIcon = document.getElementById('toastIcon');
-
-            toastMsg.innerText = msg;
-            if(type === 'error') {
-                toastIcon.className = 'fa-solid fa-circle-exclamation text-rose-400';
-            } else if(type === 'info') {
-                toastIcon.className = 'fa-solid fa-circle-info text-sky-400';
-            } else {
-                toastIcon.className = 'fa-solid fa-circle-check text-emerald-400';
+        // --- Export CSV ---
+        function exportCSV() {
+            if (studentData.length === 0 && teacherData.length === 0) {
+                showToast('ไม่มีข้อมูลสำหรับส่งออก', 'error');
+                return;
             }
+            let csv = "\uFEFFประเภท,รหัส/ตำแหน่ง,ชื่อ-นามสกุล,หมู่/กอง,สถานะ,การแต่งกาย,หมายเหตุ\n";
+            studentData.forEach(s => {
+                csv += `นักเรียน,"${s.code}","${s.name}","${s.group}","${s.attendance}","${s.dress}","${s.note}"\n`;
+            });
+            teacherData.forEach(t => {
+                csv += `ครูผู้สอน,"${t.role}","${t.name}","-","${t.attendance}","${t.dress}","${t.note}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `scout_attendance_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+            showToast('ส่งออกไฟล์ CSV สำเร็จ');
+        }
+
+        // --- Toast ---
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastMsg').innerText = message;
+            icon.className = type === 'error' ? 'fa-solid fa-circle-exclamation text-rose-400' : 'fa-solid fa-circle-check text-emerald-400';
 
             toast.classList.remove('translate-y-20', 'opacity-0');
-            toast.classList.add('translate-y-0', 'opacity-100');
-
             setTimeout(() => {
-                toast.classList.remove('translate-y-0', 'opacity-100');
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 3000);
         }
-
-        // Utility to escape HTML string
-        function escapeHtml(text) {
-            if (!text) return '';
-            return text
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
-        }
     </script>
 </body>
+</html>
