@@ -23,6 +23,7 @@
 
 <main class="max-w-6xl mx-auto px-4 py-5 space-y-4">
   <section id="stats" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></section>
+  <section id="stats2" class="flex flex-wrap gap-2 text-xs"></section>
 
   <section class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
     <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-sm">
@@ -82,18 +83,25 @@ let date,att={},tch=[];
 function sv(){try{localStorage.setItem('scout_att_'+date,JSON.stringify(att));localStorage.setItem('scout_tch_'+date,JSON.stringify(tch))}catch(e){}}
 function loadDay(){att=ld('scout_att_'+date,{});tch=ld('scout_tch_'+date,[]);render();renderT()}
 
+const ITEMS=[['hat','หมวก'],['neck','ผ้าพันคอ'],['woggle','วอร์คเกอร์'],['belt','เข็มขัด'],['badge','เครื่องหมาย']];
+const lab=(k,s)=>k==='badge'?(s[0]?'เครื่องหมายเนตรนารี':'เครื่องหมายลูกเสือ'):ITEMS.find(i=>i[0]===k)[1];
 const BTN={'มา':'bg-emerald-600 text-white border-emerald-600','ลา':'bg-amber-500 text-white border-amber-500','ขาด':'bg-rose-600 text-white border-rose-600'};
 function row(s){
   const c=s[3],a=att[c]||{};
   const b=v=>`<button onclick="setA('${c}','${v}')" class="px-3 py-1 rounded-lg border text-xs font-medium ${a.a===v?BTN[v]:'bg-white text-slate-600 hover:bg-slate-50'}">${v}</button>`;
   let d='<span class="text-slate-300">-</span>';
-  if(a.a==='มา') d=`<div class="flex items-center gap-2"><button onclick="setD('${c}')" class="px-2.5 py-1 rounded-lg border text-xs ${a.d?'bg-orange-100 border-orange-300 text-orange-800':'bg-emerald-50 border-emerald-200 text-emerald-700'}">${a.d?'ไม่เรียบร้อย':'เรียบร้อย'}</button>`+
-    (a.d?`<input list="issues" value="${esc(a.n||'')}" onchange="setN('${c}',this.value)" placeholder="ระบุ เช่น ขาดหมวก" class="border rounded-lg px-2 py-1 text-xs w-40">`:'')+'</div>';
+  if(a.a==='มา'){
+    const m=a.m||[];
+    d=`<div class="space-y-1"><button onclick="setD('${c}')" class="px-2.5 py-1 rounded-lg border text-xs ${a.d?'bg-orange-100 border-orange-300 text-orange-800':'bg-emerald-50 border-emerald-200 text-emerald-700'}">${a.d?'ไม่เรียบร้อย':'เรียบร้อย'}</button>`;
+    if(a.d) d+=`<div class="flex flex-wrap gap-1">`+ITEMS.map(([k])=>`<button onclick="setM('${c}','${k}')" class="px-2 py-0.5 rounded-full border text-xs ${m.includes(k)?'bg-rose-600 text-white border-rose-600':'bg-white text-slate-600 hover:bg-slate-50'}">${m.includes(k)?'✗ ขาด':'+'} ${lab(k,s)}</button>`).join('')+`</div><input list="issues" value="${esc(a.n||'')}" onchange="setN('${c}',this.value)" placeholder="หมายเหตุอื่นๆ" class="border rounded-lg px-2 py-1 text-xs w-44">`;
+    d+='</div>';
+  }
   return `<tr id="r${c}" class="border-t border-slate-100 hover:bg-slate-50"><td class="px-3 py-2 text-slate-500">${c}</td><td class="px-3 py-2 font-medium">${esc(s[4])}</td><td class="px-3 py-2 text-slate-500">${s[5]}</td><td class="px-3 py-2 text-center whitespace-nowrap space-x-1">${b('มา')}${b('ลา')}${b('ขาด')}</td><td class="px-3 py-2">${d}</td></tr>`;
 }
 function upd(c){const e=$('r'+c);if(e)e.outerHTML=row(B[c]);sv();stats()}
 function setA(c,v){const a=att[c]||{};if(a.a===v){delete att[c]}else{att[c]={a:v,d:false,n:''}}upd(c)}
-function setD(c){att[c].d=!att[c].d;if(!att[c].d)att[c].n='';upd(c)}
+function setD(c){att[c].d=!att[c].d;if(!att[c].d){att[c].n='';att[c].m=[]}upd(c)}
+function setM(c,k){const m=att[c].m||[];att[c].m=m.includes(k)?m.filter(x=>x!==k):[...m,k];att[c].d=true;upd(c)}
 function setN(c,v){att[c].n=v.trim();sv()}
 
 function flt(){
@@ -113,6 +121,8 @@ function render(){
 function stats(){
   const v=Object.values(att),n=x=>v.filter(a=>a.a===x).length;
   const it=[['ทั้งหมด',R.length,'slate'],['มา',n('มา'),'emerald'],['ลา',n('ลา'),'amber'],['ขาด',n('ขาด'),'rose'],['แต่งกายไม่เรียบร้อย',v.filter(a=>a.a==='มา'&&a.d).length,'orange'],['ยังไม่เช็ค',R.length-v.length,'sky']];
+  const ms=v.filter(a=>a.a==='มา'&&a.m);
+  $('stats2').innerHTML='<span class="text-slate-500 py-1">ขาดอุปกรณ์:</span>'+[['hat','หมวก'],['neck','ผ้าพันคอ'],['woggle','วอร์คเกอร์'],['belt','เข็มขัด'],['badge','เครื่องหมาย']].map(([k,l])=>`<span class="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700">${l} <b>${ms.filter(a=>a.m.includes(k)).length}</b></span>`).join('');
   $('stats').innerHTML=it.map(([l,x,c])=>`<div class="bg-white rounded-xl border border-${c}-200 p-3 text-center"><div class="text-[11px] text-slate-500">${l}</div><div class="text-xl font-semibold text-${c}-600">${x}</div></div>`).join('');
 }
 function markAll(){
@@ -137,8 +147,8 @@ function renderT(){
 // Export CSV (รองรับภาษาไทยใน Excel)
 function exp(){
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',ln=a=>a.map(q).join(',')+'\n';
-  let c='\uFEFF'+ln(['วันที่',date])+ln(['ประเภท','กอง','หมู่','เลขประจำตัว','ชื่อ-นามสกุล','ห้อง','สถานะ','การแต่งกาย','หมายเหตุ']);
-  R.forEach(s=>{const a=att[s[3]]||{};c+=ln([T[s[0]],s[1],s[2],s[3],s[4],s[5],a.a||'ยังไม่เช็ค',a.a==='มา'?(a.d?'ไม่เรียบร้อย':'เรียบร้อย'):'-',a.n||''])});
+  let c='\uFEFF'+ln(['วันที่',date])+ln(['ประเภท','กอง','หมู่','เลขประจำตัว','ชื่อ-นามสกุล','ห้อง','สถานะ','การแต่งกาย','ของที่ขาด','หมายเหตุ']);
+  R.forEach(s=>{const a=att[s[3]]||{};c+=ln([T[s[0]],s[1],s[2],s[3],s[4],s[5],a.a||'ยังไม่เช็ค',a.a==='มา'?(a.d?'ไม่เรียบร้อย':'เรียบร้อย'):'-',(a.m||[]).map(k=>lab(k,s)).join(' / '),a.n||''])});
   c+='\n'+ln(['ครูผู้สอน','ตำแหน่ง','สถานะ','การแต่งกาย','หมายเหตุ']);
   tch.forEach(x=>c+=ln([x.n,x.r,x.a,x.d,x.t]));
   const l=document.createElement('a');
